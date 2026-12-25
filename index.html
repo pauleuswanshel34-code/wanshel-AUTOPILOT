@@ -1,67 +1,169 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wanshel Autopilot</title>
 <style>
-body {
-  margin: 0;
-  padding: 25px;
-  background: #101827;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-header {
-  text-align: center;
-  padding: 25px;
-}
-h1 { color: #e8bd55; }
-.container {
-  max-width: 850px;
-  margin: auto;
-}
-.module {
-  background: #1d2a3d;
-  padding: 22px;
-  margin: 15px 0;
-  border-radius: 12px;
-  border: 1px solid #34445c;
-}
-.module h2 { color: #e8bd55; }
-.status { color: #64d99a; }
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f5f7fb;font-family:Arial,sans-serif}
+header{padding:25px;background:#121d30;border-bottom:1px solid #334155}
+h1{color:#e9c46a;margin:0}
+header p{color:#aab7ca}
+main{max-width:1100px;margin:auto;padding:22px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+button{background:#24354e;color:white;border:1px solid #40516b;padding:11px 15px;border-radius:8px;cursor:pointer}
+button.active,.primary{background:#b78a35;color:#101827;border:0;font-weight:bold}
+.card{background:#152238;border:1px solid #34445c;border-radius:12px;padding:19px;margin-bottom:15px}
+h2,h3{color:#e9c46a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.number{font-size:30px;font-weight:bold}
+small,.muted{color:#aab7ca}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 14px;border-radius:7px;border:1px solid #52627a;background:#0c1728;color:white}
+textarea{min-height:85px}
+label{display:block;color:#cbd5e1}
+.item{border-top:1px solid #34445c;padding:12px 0}
+.status{color:#f5c66a}
+.hidden{display:none}
+footer{text-align:center;color:#8292a9;padding:25px}
 </style>
 </head>
 <body>
-<div class="container">
 <header>
 <h1>WANSHEL AUTOPILOT</h1>
-<p>Centro de control de contenido digital</p>
-<p class="status">● Sistema iniciado</p>
+<p>Centro de control de contenido digital | Wanshel Pauleus</p>
+<strong style="color:#65d69a">● SISTEMA ACTIVO</strong>
 </header>
+<main>
+<nav>
+<button class="active" onclick="show('inicio',this)">Inicio</button>
+<button onclick="show('youtube',this)">YouTube</button>
+<button onclick="show('instagram',this)">Instagram</button>
+<button onclick="show('biblioteca',this)">Biblioteca</button>
+<button onclick="show('aprobaciones',this)">Aprobaciones</button>
+</nav>
 
-<div class="module">
+<section id="inicio">
+<h2>Panel de control</h2>
+<div class="grid">
+<div class="card"><small>CONTENIDOS REGISTRADOS</small><div class="number" id="total">0</div></div>
+<div class="card"><small>PENDIENTES DE APROBACIÓN</small><div class="number" id="pending">0</div></div>
+<div class="card"><small>APROBADOS</small><div class="number" id="approved">0</div></div>
+</div>
+<div class="card">
+<h3>Centro de operaciones</h3>
+<p>Organiza tus videos, carruseles e ideas desde un solo lugar.</p>
+<p class="status">Las publicaciones requieren autorización manual.</p>
+</div>
+</section>
+
+<section id="youtube" class="hidden">
 <h2>YouTube Autopilot</h2>
-<p>Organización y preparación de videos.</p>
-<p>Estado: En construcción</p>
+<div class="card">
+<h3>Registrar video</h3>
+<label>Título del video</label>
+<input id="ytTitle" placeholder="Título del video">
+<label>Descripción</label>
+<textarea id="ytDesc" placeholder="Descripción y llamada a la acción"></textarea>
+<button class="primary" onclick="add('YouTube','ytTitle','ytDesc')">Guardar video</button>
 </div>
+<div id="ytList" class="card"></div>
+</section>
 
-<div class="module">
+<section id="instagram" class="hidden">
 <h2>Instagram Autopilot</h2>
-<p>Gestión de carruseles y publicaciones.</p>
-<p>Estado: En construcción</p>
+<div class="card">
+<h3>Registrar carrusel o publicación</h3>
+<label>Título</label>
+<input id="igTitle" placeholder="Título del carrusel">
+<label>Descripción</label>
+<textarea id="igDesc" placeholder="Texto y CTA"></textarea>
+<button class="primary" onclick="add('Instagram','igTitle','igDesc')">Guardar publicación</button>
 </div>
+<div id="igList" class="card"></div>
+</section>
 
-<div class="module">
+<section id="biblioteca" class="hidden">
 <h2>Biblioteca de contenido</h2>
-<p>Organización de guiones, imágenes y videos.</p>
-<p>Estado: En construcción</p>
+<div class="card">
+<label>Guardar idea o guion</label>
+<input id="ideaTitle" placeholder="Nombre de la idea">
+<textarea id="ideaDesc" placeholder="Escribe tu idea o guion"></textarea>
+<button class="primary" onclick="add('Biblioteca','ideaTitle','ideaDesc')">Guardar idea</button>
 </div>
+<div id="libList" class="card"></div>
+</section>
 
-<div class="module">
+<section id="aprobaciones" class="hidden">
 <h2>Centro de aprobaciones</h2>
-<p>Ninguna publicación se realizará sin autorización.</p>
-</div>
-</div>
+<p class="muted">Revisa cada contenido antes de publicarlo.</p>
+<div id="approvalList" class="card"></div>
+</section>
+</main>
+<footer>WANSHEL AUTOPILOT · VERSIÓN 1.0</footer>
+
+<script>
+let data=[];
+try{data=JSON.parse(localStorage.getItem('wanshel_data')||'[]')}
+catch(e){data=[]}
+
+function save(){
+ localStorage.setItem('wanshel_data',JSON.stringify(data));
+ render();
+}
+function show(id,btn){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ render();
+}
+function add(type,titleId,descId){
+ let title=document.getElementById(titleId).value.trim();
+ let desc=document.getElementById(descId).value.trim();
+ if(!title){alert('Escribe un título primero.');return}
+ data.push({id:Date.now(),type,title,desc,status:'Pendiente'});
+ document.getElementById(titleId).value='';
+ document.getElementById(descId).value='';
+ save();
+ alert('Contenido guardado correctamente.');
+}
+function approve(id){
+ let item=data.find(x=>x.id===id);
+ if(item)item.status='Aprobado';
+ save();
+}
+function removeItem(id){
+ if(confirm('¿Eliminar este contenido?')){
+ data=data.filter(x=>x.id!==id);
+ save();
+ }
+}
+function list(items){
+ if(!items.length)return '<p class="muted">Todavía no hay contenidos registrados.</p>';
+ return items.map(x=>`
+ <div class="item">
+ <strong>${escapeHTML(x.title)}</strong>
+ <p class="muted">${escapeHTML(x.type)} · ${escapeHTML(x.desc)}</p>
+ <p class="status">Estado: ${x.status}</p>
+ ${x.status==='Pendiente'?`<button class="primary" onclick="approve(${x.id})">Aprobar</button>`:''}
+ <button onclick="removeItem(${x.id})">Eliminar</button>
+ </div>`).join('');
+}
+function escapeHTML(s){
+ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function render(){
+ document.getElementById('total').textContent=data.length;
+ document.getElementById('pending').textContent=data.filter(x=>x.status==='Pendiente').length;
+ document.getElementById('approved').textContent=data.filter(x=>x.status==='Aprobado').length;
+ document.getElementById('ytList').innerHTML=list(data.filter(x=>x.type==='YouTube'));
+ document.getElementById('igList').innerHTML=list(data.filter(x=>x.type==='Instagram'));
+ document.getElementById('libList').innerHTML=list(data.filter(x=>x.type==='Biblioteca'));
+ document.getElementById('approvalList').innerHTML=list(data.filter(x=>x.status==='Pendiente'));
+}
+render();
+</script>
 </body>
 </html>
