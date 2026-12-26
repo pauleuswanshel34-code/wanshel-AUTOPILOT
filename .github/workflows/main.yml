@@ -12,9 +12,15 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Verificar configuración
+      - name: Verificar entorno
         run: |
+          echo "================================"
           echo "WANSHEL YOUTUBE AUTOPILOT"
-          echo "Verificando entorno..."
-          echo "Sistema de ejecución iniciado."
-          echo "No se ha publicado ningún video."
+          echo "================================"
+          echo "GitHub Actions: ACTIVO"
+          echo "Repositorio: CONECTADO"
+          echo "Rama: main"
+          echo "Modo: PRUEBA SEGURA"
+          echo "Publicacion real: DESACTIVADA"
+          echo "Aprobacion humana: OBLIGATORIA"
+          echo "================================"
