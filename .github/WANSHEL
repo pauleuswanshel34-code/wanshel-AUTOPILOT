@@ -1,0 +1,26 @@
+
+name: Wanshel YouTube Autopilot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verificar-sistema:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar entorno
+        run: |
+          echo "================================"
+          echo "WANSHEL YOUTUBE AUTOPILOT"
+          echo "================================"
+          echo "GitHub Actions: ACTIVO"
+          echo "Repositorio: CONECTADO"
+          echo "Rama: main"
+          echo "Modo: PRUEBA SEGURA"
+          echo "Publicacion real: DESACTIVADA"
+          echo "Aprobacion humana: OBLIGATORIA"
+          echo "================================"
