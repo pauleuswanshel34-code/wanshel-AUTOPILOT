@@ -1,0 +1,20 @@
+
+name: Wanshel YouTube Autopilot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verificar-sistema:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar configuración
+        run: |
+          echo "WANSHEL YOUTUBE AUTOPILOT"
+          echo "Verificando entorno..."
+          echo "Sistema de ejecución iniciado."
+          echo "No se ha publicado ningún video."
