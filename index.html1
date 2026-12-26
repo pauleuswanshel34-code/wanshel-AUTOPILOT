@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wanshel Autopilot</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f7;--card:#fff;--ink:#1b1d3a;--muted:#62668a;--line:#dcdfec;--side:#22235a;--gold:#e3a82b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14152b;--card:#1e2040;--ink:#f1f2fb;--muted:#a6a9cc;--line:#33365f;--side:#1a1b3c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Source Sans 3',system-ui,sans-serif;display:flex;min-height:100vh}
+h1,h2,h3,.brand,.num{font-family:Sora,system-ui,sans-serif;line-height:1.25;margin:0}
+aside{width:240px;background:var(--side);color:#fff;padding:28px 16px;display:flex;flex-direction:column;gap:28px;flex-shrink:0}
+.brand{font-size:19px;padding:0 10px}.brand small{display:block;color:var(--gold);font-size:13px}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{background:none;border:0;color:#c9cbf0;text-align:left;padding:11px 14px;border-radius:10px;font:600 16px 'Source Sans 3',sans-serif;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--gold);color:#1b1d3a}
+main{flex:1;min-width:0;padding:32px;max-width:1100px}
+header{margin-bottom:24px}header h1{font-size:30px}
+p{margin:4px 0;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px}
+.stats .card{margin:0}.num{font-size:40px}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:var(--gold);width:0}
+input,textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin:6px 0 12px}
+textarea{min-height:100px;resize:vertical}
+.btn{font:600 15px 'Source Sans 3',sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:10px 16px;cursor:pointer}
+.btn.main{background:var(--gold);border-color:var(--gold);color:#1b1d3a}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.item{border-top:1px solid var(--line);padding:16px 0;overflow-wrap:anywhere}.item:first-child{border:0;padding-top:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:20px;padding:2px 10px;background:var(--line);margin-left:8px}.tag.ok{background:#1f8a62;color:#fff}
+#toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;display:none}
+@media(max-width:760px){body{display:block}aside{width:auto;padding:16px;gap:12px}nav{flex-direction:row;overflow-x:auto}main{padding:18px}}
+</style>
+</head>
+<body>
+<aside>
+<div class="brand">Wanshel Autopilot<small>Contenido digital</small></div>
+<nav id="nav"></nav>
+</aside>
+<main>
+<header><h1 id="title"></h1><p id="sub"></p></header>
+
+<section id="home">
+<div class="stats">
+<div class="card"><p>Contenidos</p><div class="num" id="total">0</div></div>
+<div class="card"><p>Pendientes</p><div class="num" id="pending">0</div></div>
+<div class="card"><p>Aprobados</p><div class="num" id="approved">0</div></div>
+</div>
+<div class="card"><h3>Avance de aprobación</h3><p id="pct"></p><div class="bar"><i id="fill"></i></div></div>
+<div class="card"><h3>Copia de seguridad</h3><p>Tus datos se guardan solo en este navegador.</p>
+<div class="row"><button class="btn main" onclick="backup()">Descargar respaldo</button><button class="btn" onclick="file.click()">Restaurar respaldo</button></div>
+<input type="file" id="file" hidden accept=".json" onchange="restore(this)"></div>
+</section>
+
+<section id="work" hidden>
+<form class="card" id="form" onsubmit="add(event)">
+<label>Título<input id="t" required></label>
+<label>Descripción<textarea id="d"></textarea></label>
+<button class="btn main">Guardar contenido</button>
+</form>
+<input id="q" type="search" placeholder="Buscar por título o descripción" aria-label="Buscar" oninput="render()">
+<div class="card" id="list"></div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+const views={home:['Inicio','Resumen de tu contenido'],YouTube:['YouTube','Organiza tus videos'],Instagram:['Instagram','Organiza carruseles y publicaciones'],Biblioteca:['Biblioteca','Ideas y guiones'],approve:['Aprobaciones','Revisa antes de publicar']};
+const $=id=>document.getElementById(id);
+let view='home',data=[];
+try{data=JSON.parse(localStorage.getItem('wanshel_data')||'[]')}catch(e){}
+
+$('nav').innerHTML=Object.keys(views).map(k=>`<button data-v="${k}" onclick="go('${k}')">${views[k][0]}</button>`).join('');
+function toast(m){$('toast').textContent=m;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2500)}
+function go(v){view=v;$('q').value='';$('form').reset();render()}
+function save(msg){
+ try{localStorage.setItem('wanshel_data',JSON.stringify(data));toast(msg)}
+ catch(e){toast('No se pudo guardar. Descarga un respaldo.')}
+ render();
+}
+function add(e){
+ e.preventDefault();
+ const title=$('t').value.trim();
+ if(!title)return toast('Escribe un título.');
+ data.push({id:Date.now(),type:view,title,desc:$('d').value.trim(),status:'Pendiente'});
+ $('form').reset();save('Contenido guardado');
+}
+function approve(id){const x=data.find(i=>i.id===id);if(x){x.status='Aprobado';save('Contenido aprobado')}}
+function del(id){if(confirm('¿Eliminar este contenido?')){data=data.filter(i=>i.id!==id);save('Contenido eliminado')}}
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+function render(){
+ $('title').textContent=views[view][0];$('sub').textContent=views[view][1];
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ $('home').hidden=view!=='home';$('work').hidden=view==='home';$('form').hidden=view==='approve';
+ const ok=data.filter(x=>x.status==='Aprobado').length,p=data.length?Math.round(ok/data.length*100):0;
+ $('total').textContent=data.length;$('approved').textContent=ok;$('pending').textContent=data.length-ok;
+ $('pct').textContent=p+'% aprobado';$('fill').style.width=p+'%';
+ const q=$('q').value.toLowerCase();
+ const items=data.filter(x=>(view==='approve'?x.status==='Pendiente':x.type===view)&&(x.title+' '+(x.desc||'')).toLowerCase().includes(q));
+ $('list').innerHTML=items.map(x=>`<div class="item"><strong>${esc(x.title)}</strong><span class="tag ${x.status==='Aprobado'?'ok':''}">${x.status}</span><p>${esc(x.type)}: ${esc(x.desc)}</p><div class="row">${x.status==='Pendiente'?`<button class="btn main" onclick="approve(${x.id})">Aprobar</button>`:''}<button class="btn" onclick="del(${x.id})">Eliminar</button></div></div>`).join('')||`<p>${q?'No hay resultados para tu búsqueda.':'No hay contenidos en esta sección.'}</p>`;
+}
+function backup(){
+ if(!data.length)return toast('No hay contenidos para respaldar.');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ a.download='wanshel-respaldo.json';a.click();
+}
+async function restore(input){
+ try{
+  const items=JSON.parse(await input.files[0].text());
+  if(!items.every(x=>Number.isFinite(x.id)&&typeof x.title==='string'&&['YouTube','Instagram','Biblioteca'].includes(x.type)&&['Pendiente','Aprobado'].includes(x.status)))throw 0;
+  const ids=new Set(data.map(x=>x.id));
+  data=data.concat(items.filter(x=>!ids.has(x.id)));
+  save('Respaldo restaurado');
+ }catch(e){toast('Ese archivo no es un respaldo válido.')}
+ input.value='';
+}
+render();
+</script>
+</body>
+</html>
