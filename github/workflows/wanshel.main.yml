@@ -1,0 +1,47 @@
+name: Wanshel YouTube Autopilot
+on:
+  workflow_dispatch:
+
+jobs:
+  subir-prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Crear video de prueba
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          ffmpeg -f lavfi -i color=c=navy:s=1280x720:d=5 -pix_fmt yuv420p prueba.mp4
+
+      - name: Subir a YouTube en privado
+        env:
+          CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys, urllib.request as u, urllib.parse, urllib.error
+
+          def pedir(req):
+              try:
+                  return u.urlopen(req)
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"Error {e.code}: {e.read().decode()}")
+
+          datos = urllib.parse.urlencode({
+              "client_id": os.environ["CLIENT_ID"],
+              "client_secret": os.environ["CLIENT_SECRET"],
+              "refresh_token": os.environ["REFRESH_TOKEN"],
+              "grant_type": "refresh_token"}).encode()
+          token = json.load(pedir(u.Request("https://oauth2.googleapis.com/token", datos)))["access_token"]
+
+          info = json.dumps({
+              "snippet": {"title": "Prueba Wanshel Autopilot"},
+              "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}).encode()
+          inicio = pedir(u.Request(
+              "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+              info, {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}))
+
+          video = open("prueba.mp4", "rb").read()
+          final = pedir(u.Request(inicio.headers["Location"], video,
+              {"Content-Type": "video/mp4"}, method="PUT"))
+          print("VIDEO SUBIDO, ID:", json.load(final)["id"])
+          EOF
