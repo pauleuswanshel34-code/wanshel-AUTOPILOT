@@ -1,0 +1,57 @@
+name: Wanshel YouTube Autopilot
+on:
+  workflow_dispatch:
+
+jobs:
+  subir:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tomar video de Drive y subirlo en privado
+        env:
+          CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, shutil, sys, urllib.request as u, urllib.parse as p, urllib.error
+
+          def pedir(url, data=None, headers={}, method=None):
+              try:
+                  return u.urlopen(u.Request(url, data, headers, method=method))
+              except urllib.error.HTTPError as e:
+                  sys.exit(f"Error {e.code}: {e.read().decode()}")
+
+          datos = p.urlencode({
+              "client_id": os.environ["CLIENT_ID"],
+              "client_secret": os.environ["CLIENT_SECRET"],
+              "refresh_token": os.environ["REFRESH_TOKEN"],
+              "grant_type": "refresh_token"}).encode()
+          token = json.load(pedir("https://oauth2.googleapis.com/token", datos))["access_token"]
+          auth = {"Authorization": f"Bearer {token}"}
+
+          consulta = p.urlencode({
+              "q": f"'{os.environ['FOLDER_ID']}' in parents and mimeType='video/mp4' and trashed=false",
+              "orderBy": "createdTime desc", "pageSize": 1,
+              "fields": "files(id,name,description)"})
+          archivos = json.load(pedir("https://www.googleapis.com/drive/v3/files?" + consulta, headers=auth))["files"]
+          if not archivos:
+              sys.exit("No hay ningún video MP4 en la carpeta")
+          v = archivos[0]
+
+          with pedir(f"https://www.googleapis.com/drive/v3/files/{v['id']}?alt=media", headers=auth) as r, open("video.mp4", "wb") as f:
+              shutil.copyfileobj(r, f)
+
+          limpio = lambda t: t.replace("<", "").replace(">", "")
+          info = json.dumps({
+              "snippet": {"title": limpio(os.path.splitext(v["name"])[0])[:100],
+                          "description": limpio(v.get("description", ""))[:4000]},
+              "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}}).encode()
+          inicio = pedir("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+                         info, {**auth, "Content-Type": "application/json"})
+
+          with open("video.mp4", "rb") as f:
+              final = pedir(inicio.headers["Location"], f,
+                            {"Content-Type": "video/mp4", "Content-Length": str(os.path.getsize("video.mp4"))}, "PUT")
+          print("VIDEO SUBIDO, ID:", json.load(final)["id"])
+          EOF
